@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>港股通 SuperTrend + Weinstein Stage 2A Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-4 md:p-8">
+  <div class="max-w-7xl mx-auto">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-6 gap-2">
+      <div>
+        <h1 class="text-2xl font-bold text-white">港股通 Stage 2A 趨勢掃描儀</h1>
+        <p class="text-sm text-slate-400">SuperTrend (14, 3.8) + EMA20 + Weinstein 150D SMA</p>
+      </div>
+      <div id="updatedAt" class="text-xs text-slate-400 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800">
+        載入中...
+      </div>
+    </div>
+
+    <!-- 統計卡片 -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div class="bg-slate-900 p-4 rounded-xl border border-slate-800">
+        <div class="text-xs text-slate-400">已掃描港股通</div>
+        <div id="totalScanned" class="text-2xl font-bold mt-1">-</div>
+      </div>
+      <div class="bg-slate-900 p-4 rounded-xl border border-emerald-900/60">
+        <div class="text-xs text-emerald-400">今日觸發 Buy 2A</div>
+        <div id="buyCount" class="text-2xl font-bold text-emerald-400 mt-1">-</div>
+      </div>
+      <div class="bg-slate-900 p-4 rounded-xl border border-blue-900/60">
+        <div class="text-xs text-blue-400">多頭持倉中 (State=1)</div>
+        <div id="longCount" class="text-2xl font-bold text-blue-400 mt-1">-</div>
+      </div>
+      <div class="bg-slate-900 p-4 rounded-xl border border-slate-800">
+        <div class="text-xs text-slate-400">處於 Stage 2A 區域</div>
+        <div id="stage2aCount" class="text-2xl font-bold text-indigo-400 mt-1">-</div>
+      </div>
+    </div>
+
+    <!-- 篩選列 -->
+    <div class="flex flex-wrap gap-2 mb-4 items-center justify-between">
+      <div class="flex flex-wrap gap-2">
+        <button onclick="setFilter('ALL')" class="filter-btn px-3 py-1.5 rounded-lg text-sm bg-blue-600 text-white">全部</button>
+        <button onclick="setFilter('BUY_2A')" class="filter-btn px-3 py-1.5 rounded-lg text-sm bg-slate-800 text-slate-300">今日 Buy 2A</button>
+        <button onclick="setFilter('HOLD_LONG')" class="filter-btn px-3 py-1.5 rounded-lg text-sm bg-slate-800 text-slate-300">持倉中</button>
+        <button onclick="setFilter('STAGE2A')" class="filter-btn px-3 py-1.5 rounded-lg text-sm bg-slate-800 text-slate-300">Stage 2A</button>
+        <button onclick="setFilter('SELL')" class="filter-btn px-3 py-1.5 rounded-lg text-sm bg-slate-800 text-slate-300">今日 Sell</button>
+      </div>
+      <input id="searchInput" type="text" placeholder="搜尋代號或名稱 (如 0700)..."
+        class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-blue-500" />
+    </div>
+
+    <!-- 數據表格 -->
+    <div class="overflow-x-auto bg-slate-900 rounded-xl border border-slate-800">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-slate-800/70 text-slate-300 text-xs uppercase">
+          <tr>
+            <th class="px-4 py-3">代號 / 名稱</th>
+            <th class="px-4 py-3">狀態</th>
+            <th class="px-4 py-3 text-right">收市價</th>
+            <th class="px-4 py-3 text-right">漲跌幅</th>
+            <th class="px-4 py-3 text-right">150D 乖離率</th>
+            <th class="px-4 py-3 text-right">EMA 20</th>
+            <th class="px-4 py-3 text-right">SuperTrend</th>
+            <th class="px-4 py-3">最近訊號日</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody" class="divide-y divide-slate-800"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let allData = [];
+    let currentFilter = 'ALL';
+
+    async function loadData() {
+      const res = await fetch('./signals.json?t=' + Date.now());
+      const json = await res.json();
+      document.getElementById('updatedAt').textContent = '更新時間：' + json.updated_at;
+      document.getElementById('totalScanned').textContent = json.total_scanned;
+      document.getElementById('buyCount').textContent = json.buy_count;
+      document.getElementById('longCount').textContent = json.long_count;
+      document.getElementById('stage2aCount').textContent = json.stage2a_count;
+      allData = json.data;
+      renderTable();
+    }
+
+    function setFilter(f) {
+      currentFilter = f;
+      renderTable();
+    }
+
+    function badge(status, isStage2a) {
+      if (status === 'BUY_2A') return '<span class="px-2 py-0.5 rounded text-xs font-semibold bg-emerald-500/20 text-emerald-400">Buy 2A</span>';
+      if (status === 'SELL') return '<span class="px-2 py-0.5 rounded text-xs font-semibold bg-rose-500/20 text-rose-400">Sell</span>';
+      if (status === 'HOLD_LONG') return '<span class="px-2 py-0.5 rounded text-xs font-semibold bg-blue-500/20 text-blue-400">持倉中</span>';
+      if (isStage2a) return '<span class="px-2 py-0.5 rounded text-xs font-semibold bg-indigo-500/20 text-indigo-300">Stage 2A</span>';
+      return '<span class="px-2 py-0.5 rounded text-xs bg-slate-800 text-slate-400">觀望</span>';
+    }
+
+    function renderTable() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const filtered = allData.filter(item => {
+        const matchSearch = item.ticker.toLowerCase().includes(q) || item.name.toLowerCase().includes(q);
+        if (!matchSearch) return false;
+        if (currentFilter === 'BUY_2A') return item.status === 'BUY_2A';
+        if (currentFilter === 'HOLD_LONG') return item.trend_state === 1;
+        if (currentFilter === 'STAGE2A') return item.is_stage2a;
+        if (currentFilter === 'SELL') return item.status === 'SELL';
+        return true;
+      });
+
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = filtered.map(item => {
+        const tvCode = 'HKEX:' + item.ticker.replace('.HK', '').replace(/^0+/, '');
+        const chgColor = item.chg_pct >= 0 ? 'text-emerald-400' : 'text-rose-400';
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="px-4 py-3 font-medium">
+              <a href="https://www.tradingview.com/chart/?symbol=${tvCode}" target="_blank" class="text-blue-400 hover:underline">
+                ${item.ticker}
+              </a>
+              <div class="text-xs text-slate-400">${item.name}</div>
+            </td>
+            <td class="px-4 py-3">${badge(item.status, item.is_stage2a)}</td>
+            <td class="px-4 py-3 text-right font-mono">${item.close.toFixed(2)}</td>
+            <td class="px-4 py-3 text-right font-mono ${chgColor}">${item.chg_pct > 0 ? '+' : ''}${item.chg_pct.toFixed(2)}%</td>
+            <td class="px-4 py-3 text-right font-mono">${item.ext_pct.toFixed(2)}%</td>
+            <td class="px-4 py-3 text-right font-mono text-slate-300">${item.ema20.toFixed(2)}</td>
+            <td class="px-4 py-3 text-right font-mono text-slate-300">${item.supertrend.toFixed(2)}</td>
+            <td class="px-4 py-3 text-xs text-slate-400">${item.last_signal_date || '-'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('searchInput').addEventListener('input', renderTable);
+    loadData();
+  </script>
+</body>
+</html>
