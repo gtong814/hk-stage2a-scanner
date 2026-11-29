@@ -1,0 +1,35 @@
+name: Daily HK Connect Stage 2A Scan
+
+on:
+  schedule:
+    - cron: '45 8 * * 1-5'   # 週一至週五 16:45 HKT (08:45 UTC)
+  workflow_dispatch:          # 允許手動觸發
+
+permissions:
+  contents: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run HK Connect Scanner
+        run: python scanner.py
+
+      - name: Commit and push results
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add docs/signals.json
+          git diff --staged --quiet || git commit -m "chore: update HK Stage 2A signals"
+          git push
