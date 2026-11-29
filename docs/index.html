@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>港股通 SuperTrend + Weinstein Stage 2A Dashboard</title>
+  <title>港股通 Stage 2A + SMC Order Block Dashboard</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen p-4 md:p-8">
   <div class="max-w-7xl mx-auto">
     <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-6 gap-2">
       <div>
-        <h1 class="text-2xl font-bold text-white">港股通 Stage 2A 趨勢掃描儀</h1>
-        <p class="text-sm text-slate-400">SuperTrend (14, 3.8) + EMA20 + Weinstein 150D SMA</p>
+        <h1 class="text-2xl font-bold text-white">港股通 Stage 2A × SMC 訂單塊掃描儀</h1>
+        <p class="text-sm text-slate-400">SuperTrend (14, 3.8) + EMA20 + 150D SMA + Order Block / IDM Sweep</p>
       </div>
       <div id="updatedAt" class="text-xs text-slate-400 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800">
         載入中...
@@ -19,33 +19,38 @@
     </div>
 
     <!-- 統計卡片 -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
       <div class="bg-slate-900 p-4 rounded-xl border border-slate-800">
         <div class="text-xs text-slate-400">已掃描港股通</div>
         <div id="totalScanned" class="text-2xl font-bold mt-1">-</div>
       </div>
+      <div class="bg-slate-900 p-4 rounded-xl border border-purple-900/70">
+        <div class="text-xs text-purple-400">今日 Buy OB (掃止損陽線)</div>
+        <div id="buyObCount" class="text-2xl font-bold text-purple-400 mt-1">-</div>
+      </div>
+      <div class="bg-slate-900 p-4 rounded-xl border border-amber-900/70">
+        <div class="text-xs text-amber-400">回踩 OB 區 (等陽線)</div>
+        <div id="inObCount" class="text-2xl font-bold text-amber-400 mt-1">-</div>
+      </div>
       <div class="bg-slate-900 p-4 rounded-xl border border-emerald-900/60">
-        <div class="text-xs text-emerald-400">今日觸發 Buy 2A</div>
-        <div id="buyCount" class="text-2xl font-bold text-emerald-400 mt-1">-</div>
+        <div class="text-xs text-emerald-400">今日 Buy 2A</div>
+        <div id="buy2aCount" class="text-2xl font-bold text-emerald-400 mt-1">-</div>
       </div>
       <div class="bg-slate-900 p-4 rounded-xl border border-blue-900/60">
-        <div class="text-xs text-blue-400">多頭持倉中 (State=1)</div>
+        <div class="text-xs text-blue-400">多頭持倉中</div>
         <div id="longCount" class="text-2xl font-bold text-blue-400 mt-1">-</div>
-      </div>
-      <div class="bg-slate-900 p-4 rounded-xl border border-slate-800">
-        <div class="text-xs text-slate-400">處於 Stage 2A 區域</div>
-        <div id="stage2aCount" class="text-2xl font-bold text-indigo-400 mt-1">-</div>
       </div>
     </div>
 
     <!-- 篩選列 -->
     <div class="flex flex-wrap gap-2 mb-4 items-center justify-between">
-      <div class="flex flex-wrap gap-2">
-        <button onclick="setFilter('ALL')" class="filter-btn px-3 py-1.5 rounded-lg text-sm bg-blue-600 text-white">全部</button>
-        <button onclick="setFilter('BUY_2A')" class="filter-btn px-3 py-1.5 rounded-lg text-sm bg-slate-800 text-slate-300">今日 Buy 2A</button>
-        <button onclick="setFilter('HOLD_LONG')" class="filter-btn px-3 py-1.5 rounded-lg text-sm bg-slate-800 text-slate-300">持倉中</button>
-        <button onclick="setFilter('STAGE2A')" class="filter-btn px-3 py-1.5 rounded-lg text-sm bg-slate-800 text-slate-300">Stage 2A</button>
-        <button onclick="setFilter('SELL')" class="filter-btn px-3 py-1.5 rounded-lg text-sm bg-slate-800 text-slate-300">今日 Sell</button>
+      <div class="flex flex-wrap gap-2" id="filterGroup">
+        <button data-filter="ALL" onclick="setFilter('ALL')" class="filter-btn px-3 py-1.5 rounded-lg text-sm bg-blue-600 text-white">全部</button>
+        <button data-filter="BUY_OB" onclick="setFilter('BUY_OB')" class="filter-btn px-3 py-1.5 rounded-lg text-sm bg-slate-800 text-purple-300">今日 Buy OB</button>
+        <button data-filter="IN_OB" onclick="setFilter('IN_OB')" class="filter-btn px-3 py-1.5 rounded-lg text-sm bg-slate-800 text-amber-300">回踩 OB 觀察</button>
+        <button data-filter="SWEPT" onclick="setFilter('SWEPT')" class="filter-btn px-3 py-1.5 rounded-lg text-sm bg-slate-800 text-slate-300">已掃 IDM 流動性</button>
+        <button data-filter="BUY_2A" onclick="setFilter('BUY_2A')" class="filter-btn px-3 py-1.5 rounded-lg text-sm bg-slate-800 text-emerald-300">今日 Buy 2A</button>
+        <button data-filter="HOLD_LONG" onclick="setFilter('HOLD_LONG')" class="filter-btn px-3 py-1.5 rounded-lg text-sm bg-slate-800 text-slate-300">持倉中</button>
       </div>
       <input id="searchInput" type="text" placeholder="搜尋代號或名稱 (如 0700)..."
         class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-blue-500" />
@@ -57,13 +62,12 @@
         <thead class="bg-slate-800/70 text-slate-300 text-xs uppercase">
           <tr>
             <th class="px-4 py-3">代號 / 名稱</th>
-            <th class="px-4 py-3">狀態</th>
-            <th class="px-4 py-3 text-right">收市價</th>
-            <th class="px-4 py-3 text-right">漲跌幅</th>
-            <th class="px-4 py-3 text-right">150D 乖離率</th>
-            <th class="px-4 py-3 text-right">EMA 20</th>
-            <th class="px-4 py-3 text-right">SuperTrend</th>
-            <th class="px-4 py-3">最近訊號日</th>
+            <th class="px-4 py-3">訊號狀態</th>
+            <th class="px-4 py-3 text-right">收市價 / 漲跌</th>
+            <th class="px-4 py-3 text-right">150D 乖離</th>
+            <th class="px-4 py-3">有效 OB 區間</th>
+            <th class="px-4 py-3">IDM 誘導</th>
+            <th class="px-4 py-3 text-right">止損 / 目標 (R:R)</th>
           </tr>
         </thead>
         <tbody id="tableBody" class="divide-y divide-slate-800"></tbody>
@@ -80,23 +84,35 @@
       const json = await res.json();
       document.getElementById('updatedAt').textContent = '更新時間：' + json.updated_at;
       document.getElementById('totalScanned').textContent = json.total_scanned;
-      document.getElementById('buyCount').textContent = json.buy_count;
-      document.getElementById('longCount').textContent = json.long_count;
-      document.getElementById('stage2aCount').textContent = json.stage2a_count;
+      document.getElementById('buyObCount').textContent = json.buy_ob_count ?? 0;
+      document.getElementById('inObCount').textContent = json.in_ob_count ?? 0;
+      document.getElementById('buy2aCount').textContent = json.buy_2a_count ?? 0;
+      document.getElementById('longCount').textContent = json.long_count ?? 0;
       allData = json.data;
       renderTable();
     }
 
     function setFilter(f) {
       currentFilter = f;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        if (btn.dataset.filter === f) {
+          btn.classList.add('bg-blue-600', 'text-white');
+          btn.classList.remove('bg-slate-800');
+        } else {
+          btn.classList.remove('bg-blue-600', 'text-white');
+          btn.classList.add('bg-slate-800');
+        }
+      });
       renderTable();
     }
 
-    function badge(status, isStage2a) {
-      if (status === 'BUY_2A') return '<span class="px-2 py-0.5 rounded text-xs font-semibold bg-emerald-500/20 text-emerald-400">Buy 2A</span>';
-      if (status === 'SELL') return '<span class="px-2 py-0.5 rounded text-xs font-semibold bg-rose-500/20 text-rose-400">Sell</span>';
-      if (status === 'HOLD_LONG') return '<span class="px-2 py-0.5 rounded text-xs font-semibold bg-blue-500/20 text-blue-400">持倉中</span>';
-      if (isStage2a) return '<span class="px-2 py-0.5 rounded text-xs font-semibold bg-indigo-500/20 text-indigo-300">Stage 2A</span>';
+    function badge(item) {
+      if (item.status === 'BUY_OB') return '<span class="px-2 py-0.5 rounded text-xs font-semibold bg-purple-500/25 text-purple-300 border border-purple-500/40">Buy OB (掃止損)</span>';
+      if (item.status === 'IN_OB') return '<span class="px-2 py-0.5 rounded text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40">回踩 OB 等陽線</span>';
+      if (item.status === 'BUY_2A') return '<span class="px-2 py-0.5 rounded text-xs font-semibold bg-emerald-500/20 text-emerald-400">Buy 2A</span>';
+      if (item.status === 'SELL') return '<span class="px-2 py-0.5 rounded text-xs font-semibold bg-rose-500/20 text-rose-400">Sell</span>';
+      if (item.status === 'HOLD_LONG') return '<span class="px-2 py-0.5 rounded text-xs font-semibold bg-blue-500/20 text-blue-400">持倉中</span>';
+      if (item.is_stage2a) return '<span class="px-2 py-0.5 rounded text-xs font-semibold bg-indigo-500/20 text-indigo-300">Stage 2A</span>';
       return '<span class="px-2 py-0.5 rounded text-xs bg-slate-800 text-slate-400">觀望</span>';
     }
 
@@ -105,10 +121,11 @@
       const filtered = allData.filter(item => {
         const matchSearch = item.ticker.toLowerCase().includes(q) || item.name.toLowerCase().includes(q);
         if (!matchSearch) return false;
+        if (currentFilter === 'BUY_OB') return item.status === 'BUY_OB';
+        if (currentFilter === 'IN_OB') return item.status === 'IN_OB';
+        if (currentFilter === 'SWEPT') return item.ob_active && item.idm_swept;
         if (currentFilter === 'BUY_2A') return item.status === 'BUY_2A';
         if (currentFilter === 'HOLD_LONG') return item.trend_state === 1;
-        if (currentFilter === 'STAGE2A') return item.is_stage2a;
-        if (currentFilter === 'SELL') return item.status === 'SELL';
         return true;
       });
 
@@ -116,6 +133,19 @@
       tbody.innerHTML = filtered.map(item => {
         const tvCode = 'HKEX:' + item.ticker.replace('.HK', '').replace(/^0+/, '');
         const chgColor = item.chg_pct >= 0 ? 'text-emerald-400' : 'text-rose-400';
+        const obText = item.ob_active
+          ? `<span class="font-mono text-purple-300">${item.ob_low.toFixed(2)} - ${item.ob_high.toFixed(2)}</span>`
+          : '<span class="text-slate-600">-</span>';
+        const idmText = item.ob_active && item.idm_low
+          ? (item.idm_swept
+              ? `<span class="text-xs px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">已掃 ${item.idm_low.toFixed(2)}</span>`
+              : `<span class="text-xs text-amber-300/80 font-mono">待掃 ${item.idm_low.toFixed(2)}</span>`)
+          : '<span class="text-slate-600">-</span>';
+        const rrText = item.sl_price && item.tp_price
+          ? `<div class="font-mono text-xs"><span class="text-rose-400">SL ${item.sl_price.toFixed(2)}</span> / <span class="text-emerald-400">TP ${item.tp_price.toFixed(2)}</span></div>
+             ${item.rr_ratio ? `<div class="text-xs text-slate-400">R:R ${item.rr_ratio}x</div>` : ''}`
+          : '<span class="text-slate-600">-</span>';
+
         return `
           <tr class="hover:bg-slate-800/40">
             <td class="px-4 py-3 font-medium">
@@ -124,13 +154,15 @@
               </a>
               <div class="text-xs text-slate-400">${item.name}</div>
             </td>
-            <td class="px-4 py-3">${badge(item.status, item.is_stage2a)}</td>
-            <td class="px-4 py-3 text-right font-mono">${item.close.toFixed(2)}</td>
-            <td class="px-4 py-3 text-right font-mono ${chgColor}">${item.chg_pct > 0 ? '+' : ''}${item.chg_pct.toFixed(2)}%</td>
+            <td class="px-4 py-3">${badge(item)}</td>
+            <td class="px-4 py-3 text-right font-mono">
+              <div>${item.close.toFixed(2)}</div>
+              <div class="text-xs ${chgColor}">${item.chg_pct > 0 ? '+' : ''}${item.chg_pct.toFixed(2)}%</div>
+            </td>
             <td class="px-4 py-3 text-right font-mono">${item.ext_pct.toFixed(2)}%</td>
-            <td class="px-4 py-3 text-right font-mono text-slate-300">${item.ema20.toFixed(2)}</td>
-            <td class="px-4 py-3 text-right font-mono text-slate-300">${item.supertrend.toFixed(2)}</td>
-            <td class="px-4 py-3 text-xs text-slate-400">${item.last_signal_date || '-'}</td>
+            <td class="px-4 py-3">${obText}</td>
+            <td class="px-4 py-3">${idmText}</td>
+            <td class="px-4 py-3 text-right">${rrText}</td>
           </tr>
         `;
       }).join('');
