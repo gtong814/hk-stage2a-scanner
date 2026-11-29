@@ -27,13 +27,13 @@ FALLBACK_HK_STOCKS = {
 }
 
 
-def get_hk_connect_stocks(limit=150):
-    """獲取港股通成分股列表，轉換為 Yahoo Finance 格式 (xxxx.HK)"""
+def get_hk_connect_stocks():
+    """獲取全部港股通成分股列表，轉換為 Yahoo Finance 格式 (xxxx.HK)"""
     try:
         import akshare as ak
         df = ak.stock_hk_ggt_components_em()
         stocks = {}
-        for _, row in df.head(limit).iterrows():
+        for _, row in df.iterrows():
             code = str(row["代码"]).zfill(5)
             # Yahoo Finance 港股為 4 位數（若首位為 0 則去掉）
             yf_code = f"{code[1:] if code.startswith('0') else code}.HK"
@@ -171,7 +171,7 @@ def analyze_stock(ticker: str, name: str):
 
 
 def main():
-    stocks = get_hk_connect_stocks(limit=150)
+    stocks = get_hk_connect_stocks()
     results = []
 
     for ticker, name in stocks.items():
