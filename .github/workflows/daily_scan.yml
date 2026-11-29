@@ -32,4 +32,5 @@ jobs:
           git config --local user.name "github-actions[bot]"
           git add docs/signals.json
           git diff --staged --quiet || git commit -m "chore: update HK Stage 2A signals"
+          git pull --rebase origin main
           git push
